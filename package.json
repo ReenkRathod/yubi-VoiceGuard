@@ -1,0 +1,39 @@
+{
+  "name": "voiceguard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Model-agnostic AI voice-agent safety, reliability, and scalability testing platform",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@voiceguard/api",
+    "dev:web": "npm run dev --workspace=@voiceguard/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "tsc -b tsconfig.json",
+    "test": "tsx --test tests/unit/*.test.ts tests/invariants/*.test.ts tests/adversarial/*.test.ts tests/integration/*.test.ts",
+    "test:unit": "tsx --test tests/unit/*.test.ts",
+    "test:integration": "tsx --test tests/integration/*.test.ts",
+    "test:invariants": "tsx --test tests/invariants/*.test.ts",
+    "test:adversarial": "tsx --test tests/adversarial/*.test.ts",
+    "test:infra": "tsx --test tests/infra/*.test.ts",
+    "smoke": "tsx apps/api/src/scripts/smoke.ts",
+    "benchmark": "tsx apps/api/src/scripts/benchmark.ts",
+    "prisma:generate": "prisma generate --schema=prisma/schema.prisma",
+    "prisma:migrate": "prisma migrate dev --schema=prisma/schema.prisma"
+  },
+  "dependencies": {
+    "@prisma/client": "6.6.0",
+    "dotenv": "16.5.0",
+    "pino": "9.6.0",
+    "zod": "3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.14.1",
+    "prisma": "6.6.0",
+    "tsx": "4.19.3",
+    "typescript": "5.8.3"
+  }
+}
