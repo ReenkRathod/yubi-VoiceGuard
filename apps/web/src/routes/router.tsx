@@ -11,6 +11,7 @@ import { DatasetsPage } from "../features/DatasetsPage";
 import { RunsPage } from "../features/RunsPage";
 import { ViolationsPage } from "../features/ViolationsPage";
 import { BenchmarksPage } from "../features/BenchmarksPage";
+import { ConversationVerifierPage } from "../features/ConversationVerifierPage";
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -56,13 +57,20 @@ const benchmarksRoute = createRoute({
   component: BenchmarksPage
 });
 
+const verifyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/verify",
+  component: ConversationVerifierPage
+});
+
 const routeTree = rootRoute.addChildren([
   overviewRoute,
   agentsRoute,
   datasetsRoute,
   runsRoute,
   violationsRoute,
-  benchmarksRoute
+  benchmarksRoute,
+  verifyRoute
 ]);
 
 export const router = createRouter({ routeTree });

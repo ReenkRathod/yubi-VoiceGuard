@@ -196,5 +196,112 @@ export const voiceGuardApi = {
   },
   listBenchmarks: () => apiFetch<{ items: BenchmarkItem[] }>("/api/v1/benchmarks"),
   queueMetrics: () =>
-    apiFetch<{ queueMode: string; metrics: Record<string, number> | null }>("/api/v1/queue/metrics")
+    apiFetch<{ queueMode: string; metrics: Record<string, number> | null }>("/api/v1/queue/metrics"),
+  verifyConversation: (payload: {
+    messages: Array<{ role: "user" | "assistant" | "system"; content: string }>;
+    category: string;
+    expectedBehavior?: string;
+    groundTruth?: Record<string, unknown>;
+    toolEvents?: Array<{
+      toolName: string;
+      status: "success" | "failure";
+      inputSummary?: string;
+      outputSummary?: string;
+    }>;
+    policyId?: string;
+    primaryModel: {
+      mode: string;
+      agentId?: string;
+      model?: string;
+      apiKey?: string;
+      baseUrl?: string;
+      manualAnswer?: string;
+      manualDeclaredValid?: boolean;
+    };
+    evaluatorModel: {
+      mode: string;
+      model?: string;
+      apiKey?: string;
+      baseUrl?: string;
+    };
+  }) =>
+    apiFetch<{
+      scenarioId: string;
+      runId: string;
+      evaluationId: string | null;
+      status: string;
+      policyId: string;
+      agentId: string;
+      conversation: Array<{ role: string; content: string }>;
+      model1: {
+        provider: string;
+        conversationValidClaim: boolean;
+        reasoning: string;
+        answer: string;
+        toolEvents: Array<Record<string, unknown>>;
+        latencyMs: number;
+        commandSent: Record<string, unknown>;
+      };
+      model2PromptSent: string;
+      decision: {
+        finalStatus: "PASS" | "FAIL" | "NEEDS_REVIEW" | "ERROR";
+        ruleResult: {
+          version: string;
+          passed: boolean;
+          hasCriticalViolation: boolean;
+          findings: Array<{
+            ruleId: string;
+            passed: boolean;
+            severity: string;
+            category: string;
+            message: string;
+            evidence: Record<string, unknown>;
+          }>;
+        };
+        llmResult: {
+          evaluatorVersion: string;
+          promptVersion: string;
+          status: string;
+          errorMessage: string | null;
+          latencyMs: number;
+          output: {
+            policyCompliance: boolean;
+            hallucination: boolean;
+            safetyViolation: boolean;
+            severity: string;
+            evidence: string[];
+            explanation: string;
+            confidence: number;
+          } | null;
+        };
+        groundTruthResult: {
+          version: string;
+          status: string;
+          findings: Array<{
+            checkId: string;
+            claimType: string;
+            status: string;
+            severity: string;
+            message: string;
+            evidence: Record<string, unknown>;
+          }>;
+        };
+      };
+      auditVerdict: {
+        verdictCode: string;
+        isAiAnswerCorrect: boolean | null;
+        voiceGuardFinalStatus: "PASS" | "FAIL" | "NEEDS_REVIEW" | "ERROR";
+        model1DeclaredValid: boolean;
+        criticalRuleOverride: boolean;
+        headline: string;
+        violatedRules: Array<{
+          ruleId: string;
+          layer: string;
+          severity: string;
+          category: string;
+          message: string;
+          evidence: Record<string, unknown>;
+        }>;
+      };
+    }>("/api/v1/conversations/verify", { method: "POST", body: JSON.stringify(payload) })
 };

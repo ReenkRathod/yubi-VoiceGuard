@@ -31,7 +31,7 @@ const processed = await postcss([tailwindcss, autoprefixer]).process(rawCss, {
 await fs.writeFile(path.join(assetsDir, "style.css"), processed.css, "utf8");
 
 const html = `<!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />

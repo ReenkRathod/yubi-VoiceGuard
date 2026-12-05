@@ -4,14 +4,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: "#09090b",
-        foreground: "#fafafa",
-        card: "#111114",
-        border: "#27272a",
-        muted: "#18181b",
-        "muted-foreground": "#a1a1aa",
-        primary: "#10b981",
-        "primary-foreground": "#022c22",
+        background: "#f5f7fb",
+        foreground: "#0f172a",
+        card: "#ffffff",
+        border: "#e2e8f0",
+        muted: "#f1f5f9",
+        "muted-foreground": "#64748b",
+        primary: "#2563eb",
+        "primary-foreground": "#ffffff",
         destructive: "#ef4444",
         warning: "#f59e0b"
       }

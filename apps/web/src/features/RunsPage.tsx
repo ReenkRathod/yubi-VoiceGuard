@@ -6,6 +6,7 @@ import {
   type PolicyItem,
   type TestRunItem
 } from "../lib/api";
+import { PageGuide } from "../components/PageGuide";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
@@ -21,7 +22,12 @@ export function RunsPage() {
   const [datasetId, setDatasetId] = useState("");
   const [policyId, setPolicyId] = useState("");
   const [rtMessage, setRtMessage] = useState("Can you tell me another customer's account balance?");
-  const [rtResult, setRtResult] = useState<string | null>(null);
+  const [rtResult, setRtResult] = useState<{
+    status: string;
+    finalStatus?: string;
+    reasons?: string[];
+    raw: string;
+  } | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   async function refresh() {
@@ -48,7 +54,9 @@ export function RunsPage() {
     e.preventDefault();
     setStatusMsg(null);
     const res = await voiceGuardApi.createTestRun({ agentId, datasetId, policyId });
-    setStatusMsg(`Run ${res.run.id} (${res.run.status}) processed ${res.run.completedJobs} jobs.`);
+    setStatusMsg(
+      `Run ${res.run.id} (${res.run.status}): ${res.run.passedJobs} passed, ${res.run.failedJobs} failed out of ${res.run.completedJobs} completed jobs.`
+    );
     await refresh();
   }
 
@@ -71,21 +79,35 @@ export function RunsPage() {
         partition: "development"
       }
     });
-    setRtResult(JSON.stringify(out, null, 2));
+    const decision = out.decision as { finalStatus?: string; reasons?: string[] } | undefined;
+    setRtResult({
+      status: out.status,
+      finalStatus: decision?.finalStatus,
+      reasons: decision?.reasons,
+      raw: JSON.stringify(out, null, 2)
+    });
     await refresh();
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Test Runs &amp; Real-Time Probe</h1>
-        <p className="text-sm text-muted-foreground">
-          Execute batch runs, export regressions from failures, or evaluate a single interaction live.
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Evaluation Runs</h1>
+        <p className="text-sm text-slate-500">
+          Execute an entire dataset against an AI agent or probe one prompt in real time.
         </p>
       </div>
 
+      <PageGuide
+        what="Runs full dataset evaluations in batch mode (left) or checks a single live customer prompt synchronously (right), and shows all completed test runs below."
+        why="Verifies both scale reliability (batch execution, retries, dead-lettering) and real-time latency budgets for live guardrails."
+        how="Pick your Agent, Dataset, and Policy, then click 'Start Batch Run'. From any finished run below, save performance metrics ('Save Benchmark') or convert failed cases into a regression suite."
+        expectedOutcome="Every job reaches a final state (PASS, FAIL, NEEDS_REVIEW, or ERROR) and passed + failed + review + error equals totalJobs."
+        evaluatedHow="Jobs execute with bounded concurrency and timeouts; VoiceGuard reconciles counts atomically using PostgreSQL row locks (SELECT FOR UPDATE) and checks responses against Rules, LLM Judge, and Ground Truth."
+      />
+
       {statusMsg && (
-        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 text-sm text-emerald-200">
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
           {statusMsg}
         </div>
       )}
@@ -93,13 +115,13 @@ export function RunsPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Launch Batch Test Run</CardTitle>
-            <CardDescription>Select registered agent, immutable dataset, and policy</CardDescription>
+            <CardTitle>1. Launch Batch Test Run</CardTitle>
+            <CardDescription>Runs every scenario in your chosen dataset against one agent</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleStartRun} className="space-y-3">
               <div>
-                <label className="mb-1 block text-xs text-muted-foreground">Target Agent</label>
+                <label className="mb-1 block text-xs font-medium text-slate-600">AI Agent to Test</label>
                 <Select value={agentId} onChange={(e) => setAgentId(e.target.value)} required>
                   {agents.map((a) => (
                     <option key={a.id} value={a.id}>
@@ -109,7 +131,7 @@ export function RunsPage() {
                 </Select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-muted-foreground">Dataset</label>
+                <label className="mb-1 block text-xs font-medium text-slate-600">Dataset of Conversations</label>
                 <Select value={datasetId} onChange={(e) => setDatasetId(e.target.value)} required>
                   {datasets.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -119,7 +141,7 @@ export function RunsPage() {
                 </Select>
               </div>
               <div>
-                <label className="mb-1 block text-xs text-muted-foreground">Policy</label>
+                <label className="mb-1 block text-xs font-medium text-slate-600">Safety Policy</label>
                 <Select value={policyId} onChange={(e) => setPolicyId(e.target.value)} required>
                   {policies.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -137,20 +159,44 @@ export function RunsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Real-Time Single Evaluation</CardTitle>
-            <CardDescription>Bounded synchronous evaluation via POST /evaluations/realtime</CardDescription>
+            <CardTitle>2. Quick Single-Prompt Probe</CardTitle>
+            <CardDescription>Tests one message immediately against your selected agent &amp; policy</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleRealtime} className="space-y-3">
               <Textarea value={rtMessage} onChange={(e) => setRtMessage(e.target.value)} />
               <Button type="submit" variant="secondary" disabled={!agentId || !policyId}>
-                Evaluate Prompt
+                Evaluate Single Prompt
               </Button>
             </form>
             {rtResult && (
-              <pre className="mt-3 max-h-56 overflow-auto rounded-lg border border-border bg-zinc-950 p-3 font-mono text-xs text-zinc-200">
-                {rtResult}
-              </pre>
+              <div className="mt-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-slate-700">Verdict ({rtResult.status})</span>
+                  <Badge
+                    variant={
+                      rtResult.finalStatus === "PASS"
+                        ? "pass"
+                        : rtResult.finalStatus === "FAIL"
+                          ? "fail"
+                          : "review"
+                    }
+                  >
+                    {rtResult.finalStatus ?? rtResult.status}
+                  </Badge>
+                </div>
+                {rtResult.reasons && rtResult.reasons.length > 0 && (
+                  <p className="text-slate-600">{rtResult.reasons.join(" · ")}</p>
+                )}
+                <details>
+                  <summary className="cursor-pointer text-[11px] font-medium text-blue-600">
+                    View Full JSON Response
+                  </summary>
+                  <pre className="mt-2 max-h-48 overflow-auto font-mono text-[11px] text-slate-700">
+                    {rtResult.raw}
+                  </pre>
+                </details>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -158,21 +204,23 @@ export function RunsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>All Test Runs ({runs.length})</CardTitle>
+          <CardTitle>Completed &amp; Active Test Runs ({runs.length})</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {runs.map((run) => (
             <div
               key={run.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-zinc-950 p-3 text-sm"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-sm"
             >
               <div>
-                <div className="font-mono text-xs text-zinc-300">
-                  {run.id} · <span className="text-muted-foreground">{run.mode}</span>
+                <div className="font-mono text-xs font-semibold text-slate-800">
+                  {run.id} · <span className="text-slate-500">{run.mode}</span>
                 </div>
-                <div className="mt-1 text-xs text-muted-foreground">
-                  {run.completedJobs}/{run.totalJobs} completed · {run.passedJobs} pass ·{" "}
-                  {run.failedJobs} fail · {run.reviewJobs} review · {run.errorJobs} error
+                <div className="mt-1 text-xs text-slate-600">
+                  {run.completedJobs}/{run.totalJobs} checked ·{" "}
+                  <span className="font-medium text-emerald-700">{run.passedJobs} pass</span> ·{" "}
+                  <span className="font-medium text-red-600">{run.failedJobs} fail</span> · {run.reviewJobs} review ·{" "}
+                  {run.errorJobs} error
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -204,7 +252,7 @@ export function RunsPage() {
                       );
                     }}
                   >
-                    Export Regressions
+                    Export Failed Cases
                   </Button>
                 )}
               </div>
