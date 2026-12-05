@@ -69,13 +69,14 @@ public class ConversationVerificationService {
   private final LlmEvaluatorAdapter defaultLlmEvaluator;
   private final ObjectMapper objectMapper;
   private final LlmClientFactory llmClientFactory;
+  private final String configuredEvaluatorApiKey;
 
   public ConversationVerificationService(
       VoiceGuardRepository repo,
       ExecutionService executionService,
       LlmEvaluatorAdapter defaultLlmEvaluator,
       ObjectMapper objectMapper) {
-    this(repo, executionService, defaultLlmEvaluator, objectMapper, LlmClients::create);
+    this(repo, executionService, defaultLlmEvaluator, objectMapper, LlmClients::create, null);
   }
 
   public ConversationVerificationService(
@@ -84,11 +85,22 @@ public class ConversationVerificationService {
       LlmEvaluatorAdapter defaultLlmEvaluator,
       ObjectMapper objectMapper,
       LlmClientFactory llmClientFactory) {
+    this(repo, executionService, defaultLlmEvaluator, objectMapper, llmClientFactory, null);
+  }
+
+  public ConversationVerificationService(
+      VoiceGuardRepository repo,
+      ExecutionService executionService,
+      LlmEvaluatorAdapter defaultLlmEvaluator,
+      ObjectMapper objectMapper,
+      LlmClientFactory llmClientFactory,
+      String configuredEvaluatorApiKey) {
     this.repo = repo;
     this.executionService = executionService;
     this.defaultLlmEvaluator = defaultLlmEvaluator;
     this.objectMapper = objectMapper;
     this.llmClientFactory = llmClientFactory;
+    this.configuredEvaluatorApiKey = configuredEvaluatorApiKey;
   }
 
   public Map<String, Object> verify(String ownerId, VerifyConversationRequest body) throws Exception {
@@ -426,9 +438,12 @@ public class ConversationVerificationService {
     return defaultLlmEvaluator;
   }
 
-  private static String resolveApiKey(String provider, String explicitKey) {
+  private String resolveApiKey(String provider, String explicitKey) {
     if (explicitKey != null && !explicitKey.isBlank()) {
       return explicitKey.trim();
+    }
+    if (configuredEvaluatorApiKey != null && !configuredEvaluatorApiKey.isBlank()) {
+      return configuredEvaluatorApiKey.trim();
     }
     String evalKey = System.getenv("EVALUATOR_API_KEY");
     if (evalKey != null && !evalKey.isBlank()) {

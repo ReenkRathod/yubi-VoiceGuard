@@ -2,6 +2,8 @@ server:
   port: ${PORT:4000}
 
 spring:
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
   application:
     name: voiceguard-api
   jackson:

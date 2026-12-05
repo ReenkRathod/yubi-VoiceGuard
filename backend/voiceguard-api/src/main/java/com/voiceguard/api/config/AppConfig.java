@@ -167,8 +167,14 @@ public class AppConfig {
       VoiceGuardRepository repository,
       ExecutionService executionService,
       LlmEvaluatorAdapter llmEvaluator,
-      ObjectMapper objectMapper) {
+      ObjectMapper objectMapper,
+      AppProperties props) {
     return new ConversationVerificationService(
-        repository, executionService, llmEvaluator, objectMapper);
+        repository,
+        executionService,
+        llmEvaluator,
+        objectMapper,
+        com.voiceguard.evaluator.llm.LlmClients::create,
+        props.evaluatorApiKey());
   }
 }

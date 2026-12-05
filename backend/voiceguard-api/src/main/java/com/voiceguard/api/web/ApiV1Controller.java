@@ -112,13 +112,42 @@ public class ApiV1Controller {
             body.name(),
             adapterType,
             body.config() == null ? Map.of() : body.config());
-    return ResponseEntity.status(HttpStatus.CREATED).body(agent);
+    return ResponseEntity.status(HttpStatus.CREATED).body(redactAgentSecrets(agent));
   }
 
   @GetMapping("/agents")
   public Map<String, Object> listAgents(HttpServletRequest request) {
     String ownerId = TenantAuthFilter.requireTenantId(request);
-    return Map.of("items", repo.listAgentsByOwner(ownerId));
+    List<com.voiceguard.api.repository.StoredModels.StoredAgent> sanitized =
+        repo.listAgentsByOwner(ownerId).stream().map(ApiV1Controller::redactAgentSecrets).toList();
+    return Map.of("items", sanitized);
+  }
+
+  private static com.voiceguard.api.repository.StoredModels.StoredAgent redactAgentSecrets(
+      com.voiceguard.api.repository.StoredModels.StoredAgent agent) {
+    if (agent == null || agent.configJson() == null || agent.configJson().isEmpty()) {
+      return agent;
+    }
+    Map<String, Object> safeConfig = new LinkedHashMap<>();
+    for (Map.Entry<String, Object> entry : agent.configJson().entrySet()) {
+      String keyLower = entry.getKey() == null ? "" : entry.getKey().toLowerCase();
+      if (keyLower.contains("key")
+          || keyLower.contains("secret")
+          || keyLower.contains("token")
+          || keyLower.contains("password")
+          || keyLower.contains("authorization")) {
+        safeConfig.put(entry.getKey(), "***REDACTED***");
+      } else {
+        safeConfig.put(entry.getKey(), entry.getValue());
+      }
+    }
+    return new com.voiceguard.api.repository.StoredModels.StoredAgent(
+        agent.id(),
+        agent.ownerId(),
+        agent.name(),
+        agent.adapterType(),
+        safeConfig,
+        agent.createdAt());
   }
 
   @PostMapping("/policies")
