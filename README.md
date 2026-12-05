@@ -526,12 +526,13 @@ All routes are versioned under `/api/v1`.
   POST     `/test-runs`              Start a batch run
   GET      `/test-runs/:id`          Get run status and progress
   POST     `/evaluations/realtime`   Evaluate one real-time interaction
+  POST     `/conversations/verify`   Dual-AI verification (Model 1 + Model 2 + rules)
   GET      `/evaluations/:id`        Get evaluation evidence
   GET      `/violations`             Filter and inspect violations
   GET      `/benchmarks/:id`         Retrieve benchmark metrics
 
-Validate all input with Zod. Enforce authentication, authorization,
-ownership checks, request-size limits, and rate limits.
+Validate all input with Spring Bean Validation and Jackson. Enforce authentication, authorization,
+ownership checks, secret redaction, request-size limits, and rate limits.
 
 ## 12. Technology stack
 
