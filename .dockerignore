@@ -1,0 +1,11 @@
+**/node_modules
+**/dist
+**/target
+**/*.tsbuildinfo
+.env
+.env.local
+.git
+coverage
+*.log
+benchmarks/*.json
+VIT X Yubi Assignment  (1).pdf

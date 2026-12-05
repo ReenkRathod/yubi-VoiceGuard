@@ -1,0 +1,53 @@
+{
+  "measuredAt" : "2026-12-05T13:31:25.804378Z",
+  "workload" : {
+    "totalScenarios" : 1000,
+    "completedJobs" : 1000,
+    "passedJobs" : 1000,
+    "failedJobs" : 0,
+    "reviewJobs" : 0,
+    "errorJobs" : 0,
+    "concurrency" : 16,
+    "provider" : "mock (compliant)",
+    "storageMode" : "postgres",
+    "queueMode" : "redis",
+    "measurementMethod" : "Java MockAgentAdapter (simulatedLatencyMs=0) via RedisExecutionWorker + postgres"
+  },
+  "throughput" : {
+    "generationMs" : 73,
+    "durationMs" : 46072,
+    "scenariosPerSecond" : 21.71,
+    "errorRate" : 0.0,
+    "retryCount" : 0
+  },
+  "environment" : {
+    "javaVersion" : "24.0.2",
+    "osName" : "Windows 11",
+    "osArch" : "amd64",
+    "cpus" : 12,
+    "usedHeapMb" : 34
+  },
+  "latencies" : {
+    "target" : {
+      "sampleCount" : 1000,
+      "p50Ms" : 1.0,
+      "p95Ms" : 1.0,
+      "p99Ms" : 1.0,
+      "meanMs" : 1.02
+    },
+    "evaluator" : {
+      "sampleCount" : 1000,
+      "p50Ms" : 0.0,
+      "p95Ms" : 1.0,
+      "p99Ms" : 69.0,
+      "meanMs" : 1.34
+    },
+    "processing" : {
+      "sampleCount" : 1000,
+      "p50Ms" : 7.0,
+      "p95Ms" : 17.0,
+      "p99Ms" : 59.0,
+      "meanMs" : 8.96
+    }
+  }
+}

@@ -538,31 +538,31 @@ ownership checks, request-size limits, and rate limits.
   -----------------------------------------------------------------------
   Layer                               Technology
   ----------------------------------- -----------------------------------
-  Frontend                            React, TypeScript, TanStack Router,
-                                      Tailwind CSS, shadcn/ui
+  Frontend                            React 19, TypeScript, TanStack
+                                      Router, Tailwind CSS, esbuild
 
-  Backend                             Node.js, Express, TypeScript
+  Backend                             Java 21+, Spring Boot 3.4.4 (5
+                                      Maven modules under `backend/`)
 
-  Database                            PostgreSQL, Prisma
+  Database                            PostgreSQL (`JdbcTemplate` +
+                                      `TransactionTemplate`, SQL DDL)
 
-  Queue                               Redis, BullMQ
+  Queue                               Redis (Jedis `RedisExecutionWorker`
+                                      with bounded pool & DLQ)
 
   AI target                           Existing agent API through adapters
 
   AI evaluator                        Independent pretrained LLM API
 
-  Dataset generation                  TypeScript templates + LLM API
+  Dataset generation                  Java templates + LLM variations
 
-  Validation                          Zod
+  Validation                          Jackson + Spring Bean Validation
 
-  Unit/integration tests              Vitest or Jest
+  Unit/integration tests              JUnit 5 + Spring `MockMvc`
 
-  Load testing                        k6
+  Logging                             SLF4J / Logback
 
-  Logging                             Pino
-
-  Deployment                          Docker and a container hosting
-                                      platform
+  Deployment                          Multi-stage Docker (`eclipse-temurin:21-jre-jammy`)
   -----------------------------------------------------------------------
 
 Start with one target provider and one evaluator provider, but preserve
@@ -573,85 +573,71 @@ and load tests.
 
 ``` text
 voiceguard/
+├── backend/
+│   ├── voiceguard-api/          # Spring Boot REST API (/api/v1), CLI (--smoke, --benchmark), Postgres & Redis workers
+│   ├── voiceguard-dataset/      # Synthetic scenario templates, controlled hybrids, Jaccard dedup, partition isolation
+│   ├── voiceguard-evaluator/    # Layer B/C evaluators, aggregator, metrics calculator
+│   ├── voiceguard-rule-engine/  # Layer A deterministic safety rules with negation guards
+│   └── voiceguard-shared/       # Shared domain models, enums, and DTO contracts
 ├── apps/
-│   ├── web/
-│   │   └── src/
-│   │       ├── components/
-│   │       ├── routes/
-│   │       └── features/
-│   └── api/
-│       └── src/
-│           ├── modules/
-│           │   ├── agents/
-│           │   ├── datasets/
-│           │   ├── executions/
-│           │   ├── evaluations/
-│           │   ├── violations/
-│           │   └── benchmarks/
-│           ├── adapters/
-│           ├── workers/
-│           ├── queues/
-│           ├── middleware/
-│           └── config/
-├── packages/
-│   ├── evaluator/
-│   ├── rule-engine/
-│   ├── dataset-generator/
-│   └── shared-types/
-├── prisma/
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   ├── invariants/
-│   ├── adversarial/
-│   └── load/
+│   └── web/                     # React + TanStack Router + Tailwind dashboard (served statically by Spring Boot in prod)
+├── benchmarks/                  # Measured progressive Java benchmark JSON artifacts
+├── scripts/                     # Cross-platform Maven & JAR runner helpers
 ├── docker-compose.yml
+├── Dockerfile
+├── Makefile
 ├── README.md
-├── DECISION.md
-└── .env.example
+└── SUBMISSION.md
 ```
 
 ## 14. Local development
 
-The exact commands depend on the package manager and scripts chosen
-during implementation. A typical setup will look like:
+### One-command execution
 
-``` bash
-# 1. Clone the repository
-git clone <repository-url>
-cd voiceguard
+Run the entire JUnit 5 suite (unit, invariant, adversarial, failure-injection, HTTP vertical slice) and 14-scenario compliant vs. unsafe smoke pipeline in one command (completes in under 1 minute):
 
-# 2. Install dependencies
-npm install
+```bash
+# Local Java 21+ (uses Maven Wrapper in backend/)
+npm run demo
+# or:
+make run
 
-# 3. Start PostgreSQL and Redis
+# Reproducible multi-stage Docker container (builds React UI + Java fat JAR + runs JUnit tests + executes --smoke)
+docker build -t voiceguard:latest . && docker run --rm voiceguard:latest
+```
+
+### Full local setup (with PostgreSQL, Redis, and Web Dashboard)
+
+```bash
+# 1. Install pinned frontend/tooling dependencies
+npm ci
+
+# 2. Start PostgreSQL (port 5433) and Redis (port 6380)
 docker compose up -d postgres redis
 
-# 4. Configure environment
+# 3. Configure environment
 cp .env.example .env
 
-# 5. Apply database migrations
-npx prisma migrate dev
-
-# 6. Start API, workers, and frontend
-npm run dev
-```
-
-The repository should provide scripts for:
-
-``` bash
-npm run dev
+# 4. Build the fat JAR and apply database schema (if starting fresh)
+docker compose exec -T postgres psql -U postgres -d voiceguard < backend/voiceguard-api/src/main/resources/db/schema.sql
 npm run build
-npm run lint
-npm run typecheck
-npm run test
-npm run test:integration
-npm run test:invariants
-npm run test:load
+
+# 5. Start Spring Boot API (http://127.0.0.1:4000) and React Dev Dashboard (http://127.0.0.1:5173)
+npm run dev
+npm run dev:web
 ```
 
-These are intended scripts; implement them in the root package
-configuration.
+Available scripts in `package.json`:
+
+```bash
+npm run dev              # Start Spring Boot API server (port 4000)
+npm run dev:web          # Start React dashboard dev server (port 5173)
+npm run build            # Build React UI (apps/web/dist) and package Spring Boot fat JAR
+npm run test             # Run JUnit 5 invariant, adversarial, failure-injection, and MockMvc HTTP suites
+npm run smoke            # Run compliant vs. unsafe 14-scenario smoke check via Java JAR
+npm run demo             # One-command JUnit verification + Java smoke run
+npm run benchmark        # Run progressive Java scale benchmark (-- --count=1000|10000|100000)
+```
 
 ## 15. Configuration
 
@@ -702,6 +688,17 @@ target, evaluator, and generator where possible.
 At each stage, test multiple concurrency settings within provider
 limits. Track external provider latency separately from VoiceGuard
 processing time.
+
+### Measured baseline benchmarks
+
+Environment: Java `24.0.2`, `Windows 11 amd64`, 12 CPUs, deterministic `MockAgentAdapter` (`simulatedLatencyMs=0`, `concurrency=16`).
+
+| Workload | Storage / Queue | Duration | Throughput | Target p50/p95/p99 | Processing p50/p95/p99 | Used Heap | Error Rate |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1,000 | memory / inline | 320 ms | 3,125.00 /s | 1 / 1 / 1 ms | 0 / 4 / 19 ms | 39 MB | 0 |
+| 10,000 | memory / inline | 1,222 ms | 8,183.31 /s | 1 / 1 / 1 ms | 0 / 1 / 4 ms | 43 MB | 0 |
+| 100,000 | memory / inline | 8,396 ms | 11,910.43 /s | 1 / 1 / 1 ms | 0 / 1 / 3 ms | 317 MB | 0 |
+| 1,000 | postgres / redis | 46,072 ms | 21.71 /s | 1 / 1 / 1 ms | 7 / 17 / 59 ms | 34 MB | 0 |
 
 ### Required invariant tests
 

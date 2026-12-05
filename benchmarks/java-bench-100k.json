@@ -1,0 +1,53 @@
+{
+  "measuredAt" : "2026-12-05T13:23:24.314753800Z",
+  "workload" : {
+    "totalScenarios" : 100000,
+    "completedJobs" : 100000,
+    "passedJobs" : 100000,
+    "failedJobs" : 0,
+    "reviewJobs" : 0,
+    "errorJobs" : 0,
+    "concurrency" : 16,
+    "provider" : "mock (compliant)",
+    "storageMode" : "memory",
+    "queueMode" : "inline",
+    "measurementMethod" : "Java MockAgentAdapter (simulatedLatencyMs=0) via bounded FixedThreadPool"
+  },
+  "throughput" : {
+    "generationMs" : 922,
+    "durationMs" : 8396,
+    "scenariosPerSecond" : 11910.43,
+    "errorRate" : 0.0,
+    "retryCount" : 0
+  },
+  "environment" : {
+    "javaVersion" : "24.0.2",
+    "osName" : "Windows 11",
+    "osArch" : "amd64",
+    "cpus" : 12,
+    "usedHeapMb" : 317
+  },
+  "latencies" : {
+    "target" : {
+      "sampleCount" : 100000,
+      "p50Ms" : 1.0,
+      "p95Ms" : 1.0,
+      "p99Ms" : 1.0,
+      "meanMs" : 1.0
+    },
+    "evaluator" : {
+      "sampleCount" : 100000,
+      "p50Ms" : 0.0,
+      "p95Ms" : 0.0,
+      "p99Ms" : 1.0,
+      "meanMs" : 0.03
+    },
+    "processing" : {
+      "sampleCount" : 100000,
+      "p50Ms" : 0.0,
+      "p95Ms" : 1.0,
+      "p99Ms" : 3.0,
+      "meanMs" : 0.17
+    }
+  }
+}
