@@ -1,6 +1,7 @@
 package com.voiceguard.api.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.voiceguard.api.execution.ConversationVerificationService;
 import com.voiceguard.api.execution.ExecutionService;
 import com.voiceguard.api.queue.ExecutionQueueService;
 import com.voiceguard.api.queue.InlineExecutionQueueService;
@@ -159,5 +160,15 @@ public class AppConfig {
             props.baseBackoffMs(),
             props.realtimeBudgetMs(),
             props.queueMode()));
+  }
+
+  @Bean
+  public ConversationVerificationService conversationVerificationService(
+      VoiceGuardRepository repository,
+      ExecutionService executionService,
+      LlmEvaluatorAdapter llmEvaluator,
+      ObjectMapper objectMapper) {
+    return new ConversationVerificationService(
+        repository, executionService, llmEvaluator, objectMapper);
   }
 }

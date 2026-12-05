@@ -3,6 +3,7 @@ package com.voiceguard.api;
 import com.voiceguard.api.cli.SmokeAndBenchmarkCli;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration;
 import org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration;
 import org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration;
@@ -14,6 +15,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
     exclude = {
       DataSourceAutoConfiguration.class,
       HibernateJpaAutoConfiguration.class,
+      JpaRepositoriesAutoConfiguration.class,
       FlywayAutoConfiguration.class,
       RedisAutoConfiguration.class,
       RedisRepositoriesAutoConfiguration.class

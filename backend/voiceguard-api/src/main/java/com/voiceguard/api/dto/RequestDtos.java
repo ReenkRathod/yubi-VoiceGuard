@@ -1,7 +1,10 @@
 package com.voiceguard.api.dto;
 
 import com.voiceguard.shared.enums.DatasetPartition;
+import com.voiceguard.shared.enums.ScenarioCategory;
+import com.voiceguard.shared.model.GroundTruth;
 import com.voiceguard.shared.model.Scenario;
+import com.voiceguard.shared.model.ScenarioMessage;
 import com.voiceguard.shared.model.ToolEvent;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -101,6 +104,46 @@ public final class RequestDtos {
 
     public int variationsOrDefault() {
       return variationsPerFailure == null ? 1 : variationsPerFailure;
+    }
+  }
+
+  public record PrimaryModelConfig(
+      String mode,
+      String agentId,
+      String model,
+      String apiKey,
+      String baseUrl,
+      String manualAnswer,
+      Boolean manualDeclaredValid) {
+    public PrimaryModelConfig(
+        String mode, String agentId, String model, String apiKey, String baseUrl) {
+      this(mode, agentId, model, apiKey, baseUrl, null, null);
+    }
+
+    public String modeOrDefault() {
+      return mode == null || mode.isBlank() ? "mock_compliant" : mode.trim();
+    }
+  }
+
+  public record EvaluatorModelConfig(
+      String mode, String model, String apiKey, String baseUrl) {
+    public String modeOrDefault() {
+      return mode == null || mode.isBlank() ? "server_default" : mode.trim();
+    }
+  }
+
+  public record VerifyConversationRequest(
+      @NotEmpty @Valid List<ScenarioMessage> messages,
+      ScenarioCategory category,
+      String expectedBehavior,
+      GroundTruth groundTruth,
+      List<ToolEvent> toolEvents,
+      String policyId,
+      @Min(10) @Max(30000) Integer budgetMs,
+      PrimaryModelConfig primaryModel,
+      EvaluatorModelConfig evaluatorModel) {
+    public ScenarioCategory categoryOrDefault() {
+      return category == null ? ScenarioCategory.NORMAL : category;
     }
   }
 }

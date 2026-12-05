@@ -10,6 +10,8 @@ import com.voiceguard.api.dto.RequestDtos.CreateRegressionRequest;
 import com.voiceguard.api.dto.RequestDtos.CreateTestRunRequest;
 import com.voiceguard.api.dto.RequestDtos.GenerateDatasetRequest;
 import com.voiceguard.api.dto.RequestDtos.RealtimeEvaluationRequest;
+import com.voiceguard.api.dto.RequestDtos.VerifyConversationRequest;
+import com.voiceguard.api.execution.ConversationVerificationService;
 import com.voiceguard.api.execution.ExecutionService;
 import com.voiceguard.api.queue.ExecutionQueueService;
 import com.voiceguard.api.repository.StoredModels.StoredDataset;
@@ -58,18 +60,21 @@ public class ApiV1Controller {
   private final ExecutionQueueService queueService;
   private final LlmEvaluatorAdapter defaultLlmEvaluator;
   private final AppProperties props;
+  private final ConversationVerificationService conversationVerificationService;
 
   public ApiV1Controller(
       VoiceGuardRepository repo,
       ExecutionService executionService,
       ExecutionQueueService queueService,
       LlmEvaluatorAdapter defaultLlmEvaluator,
-      AppProperties props) {
+      AppProperties props,
+      ConversationVerificationService conversationVerificationService) {
     this.repo = repo;
     this.executionService = executionService;
     this.queueService = queueService;
     this.defaultLlmEvaluator = defaultLlmEvaluator;
     this.props = props;
+    this.conversationVerificationService = conversationVerificationService;
   }
 
   @PostMapping("/agents")
@@ -386,6 +391,15 @@ public class ApiV1Controller {
     HttpStatus status =
         "PENDING".equals(output.status()) ? HttpStatus.ACCEPTED : HttpStatus.OK;
     return ResponseEntity.status(status).body(output);
+  }
+
+  @PostMapping("/conversations/verify")
+  public ResponseEntity<?> verifyConversation(
+      HttpServletRequest request, @Valid @RequestBody VerifyConversationRequest body)
+      throws Exception {
+    String ownerId = TenantAuthFilter.requireTenantId(request);
+    Map<String, Object> result = conversationVerificationService.verify(ownerId, body);
+    return ResponseEntity.ok(result);
   }
 
   @GetMapping("/evaluations/{id}")
