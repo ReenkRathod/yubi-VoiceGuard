@@ -2,7 +2,7 @@
 **Candidate Name:** Rathod Renk Mitesh  
 **Institution & Roll Identifier:** VIT Vellore,23BKT0054  
 **GitHub Repository Link:** https://github.com/ReenkRathod/yubi-VoiceGuard  
-**Target Commit Hash:** [Update with final frozen SHA]
+**Target Commit Hash:** 43bb339739220f20daa673ba75ab1a7965fb72ea
 
 ## 1. Problem Definition
 VoiceGuard audits conversational AI agents against policy breaches, privacy leaks, credential solicitation, prompt injection, and tool-claim hallucinations up to 100,000-scenario scale. Because single LLM judges miss explicit constraints or agree with unsafe replies, VoiceGuard combines deterministic rules, ground-truth checks, and an independent second LLM under strict invariants.
