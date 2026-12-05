@@ -5,36 +5,19 @@
   "description": "Model-agnostic AI voice-agent safety, reliability, and scalability testing platform",
   "type": "module",
   "workspaces": [
-    "apps/*",
-    "packages/*"
+    "apps/web"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace=@voiceguard/api",
+    "dev": "node scripts/maven.mjs -pl voiceguard-api spring-boot:run",
     "dev:web": "npm run dev --workspace=@voiceguard/web",
-    "build": "tsc -b tsconfig.json && npm run build --workspace=@voiceguard/web",
-    "typecheck": "tsc -b tsconfig.json",
-    "test": "tsx --test tests/unit/*.test.ts tests/invariants/*.test.ts tests/adversarial/*.test.ts tests/integration/*.test.ts",
-    "test:unit": "tsx --test tests/unit/*.test.ts",
-    "test:integration": "tsx --test tests/integration/*.test.ts",
-    "test:invariants": "tsx --test tests/invariants/*.test.ts",
-    "test:adversarial": "tsx --test tests/adversarial/*.test.ts",
-    "test:infra": "tsx --test tests/infra/*.test.ts",
-    "smoke": "tsx apps/api/src/scripts/smoke.ts",
-    "demo": "npm run typecheck && npm run test:unit && npm run test:invariants && npm run test:adversarial && npm run smoke",
-    "benchmark": "tsx apps/api/src/scripts/benchmark.ts",
-    "prisma:generate": "prisma generate --schema=prisma/schema.prisma",
-    "prisma:migrate": "prisma migrate dev --schema=prisma/schema.prisma"
-  },
-  "dependencies": {
-    "@prisma/client": "6.6.0",
-    "dotenv": "16.5.0",
-    "pino": "9.6.0",
-    "zod": "3.24.2"
+    "build": "npm run build --workspace=@voiceguard/web && node scripts/maven.mjs -B -DskipTests package",
+    "build:web": "npm run build --workspace=@voiceguard/web",
+    "test": "node scripts/maven.mjs -B test",
+    "smoke": "node scripts/voiceguard-jar.mjs --smoke",
+    "demo": "npm run test && npm run smoke",
+    "benchmark": "node scripts/voiceguard-jar.mjs --benchmark"
   },
   "devDependencies": {
-    "@types/node": "22.14.1",
-    "prisma": "6.6.0",
-    "tsx": "4.19.3",
     "typescript": "5.8.3"
   }
 }
